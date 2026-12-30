@@ -7,7 +7,7 @@
 <meta property="og:title" content="סיור וירטואלי, דוב ממזריץ 3">
 <meta property="og:description" content="סיור 360 מעלות בכל חדרי הדירה. C74 Creation Architects">
 <meta property="og:url" content="https://c74arch.github.io/dov3/">
-<meta property="og:image" content="https://c74arch.github.io/dov3/cover.jpg">
+<meta property="og:image" content="https://c74arch.github.io/dov3/cover.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 
@@ -57,19 +57,19 @@ body[data-o=a] .ob,body[data-o=b] .oa{display:none}
 const POINTS=[
  {id:'entry',room:'entry',name:'כניסה',p:[676,790,150],yaw:222,links:['living','tv','sofa']},
  {id:'living',room:'living',name:'סלון',p:[470,775,150],yaw:290,links:['entry','sofa','tv','island']},
- {id:'tv',room:'living',name:'קיר הטלוויזיה',p:[690,570,150],yaw:185,links:['entry','living','island']},
+ {id:'tv',room:'kitchen',name:'מול המטבח',p:[690,570,150],yaw:240,links:['entry','living','island']},
  {id:'sofa',room:'living',name:'מאחורי הספה',p:[238,655,150],yaw:330,links:['living','island','entry','wc','hall']},
  {id:'island',room:'kitchen',name:'אי',p:[545,372,150],yaw:262,links:['kitchen','tv','living','sofa']},
  {id:'kitchen',room:'kitchen',name:'מטבח',p:[480,138,150],yaw:75,links:['island','tv','living']},
- {id:'wc',room:'wc',name:'שירותי אורחים',p:[178,438,150],yaw:242,links:['sofa']},
+ {id:'wc',room:'wc',name:'שירותי אורחים',p:[193.5,537.5,130],yaw:246.7,links:['sofa']},
  {id:'hall',room:'bed',name:'כניסה לחדר השינה',p:[264,1000,150],yaw:58,links:['sofa','bath','bed']},
- {id:'bed',room:'bed',name:'חדר שינה',p:[300,1312,150],yaw:300,links:['hall']},
- {id:'bath',room:'bath',name:'חדר רחצה',p:[410,962,150],yaw:342,links:['hall','shower']},
+ {id:'bed',room:'bed',name:'חדר שינה',p:[273.5,1353.3,125.5],yaw:306,links:['hall']},
+ {id:'bath',room:'bath',name:'חדר רחצה',p:[385,1000,150],yaw:337,links:['hall','shower']},
  {id:'shower',room:'bath',name:'מקלחון',p:[530,972,150],yaw:246,links:['bath']},
  {id:'hallB',room:'bed',opt:'b',name:'כניסה לחדר השינה',p:[264,1000,150],yaw:50,links:['sofa','bath','bedB','sideB']},
- {id:'bedB',room:'bed',opt:'b',name:'חדר שינה',p:[288,1200,150],yaw:6,links:['hallB','sideB']},
+ {id:'bedB',room:'bed',opt:'b',name:'חדר שינה',p:[266.3,1099.4,136.9],yaw:25.4,links:['hallB','sideB']},
  {id:'sideB',room:'bed',opt:'b',name:'ליד המיטה',p:[460,1082,150],yaw:118,links:['bedB','hallB']}];
-const ROOMS=[['entry','כניסה','entry'],['living','סלון','living'],['kitchen','מטבח','island'],['wc','שירותי אורחים','wc'],['bed','חדר שינה','bed'],['bath','חדר רחצה','bath']];
+const ROOMS=[['entry','כניסה','entry'],['living','סלון','living'],['kitchen','מטבח','tv'],['wc','שירותי אורחים','wc'],['bed','חדר שינה','bed'],['bath','חדר רחצה','bath']];
 const TWIN={hall:'hallB',bed:'bedB',hallB:'hall',bedB:'bed',sideB:'bed'};let opt='a';
 const by=Object.fromEntries(POINTS.map(p=>[p.id,p])),$=i=>document.getElementById(i),cv=$('view'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
@@ -93,7 +93,7 @@ function setup(){
  slots=[0,1].map(()=>({tex:null,id:null,size:0}));
 }
 // Each picture is a strip of six square views: 0-3 around (yaw 0, 90, 180, 270), then up, then down.
-const load=async(id,set)=>{const r=await fetch(window.PIC?window.PIC[id+'_'+(set==='l'?'m':set)]:`${id}_${set}.jpg`);if(!r.ok)throw Error(id);const u=URL.createObjectURL(await r.blob()),i=new Image();try{i.src=u;await i.decode();return i}finally{setTimeout(()=>URL.revokeObjectURL(u),5000)}};
+const load=async(id,set)=>{const r=await fetch(window.PIC?window.PIC[id+'_'+(set==='l'?'m':set)]:`${id}_${set}.jpg?v=2`);if(!r.ok)throw Error(id);const u=URL.createObjectURL(await r.blob()),i=new Image();try{i.src=u;await i.decode();return i}finally{setTimeout(()=>URL.revokeObjectURL(u),5000)}};
 const small={};const getSmall=id=>small[id]??=load(id,'s').catch(e=>{delete small[id];throw e});
 const face=document.createElement('canvas'),fc=face.getContext('2d');
 function fill(s,id,strip,size){
@@ -181,7 +181,7 @@ function menu(hover){const key=cur.id+opt+hover;if(key===vrg.key)return;vrg.key=
   row(ROOMS.map(([r,n])=>['room:'+r,n,cur.room===r]),44);
   row([...(bed?[['opt:a','המיטה: אופציה א',opt==='a'],['opt:b','המיטה: אופציה ב',opt==='b']]:[]),['exit','יציאה מ-VR',false]],190)},vrg.menu);MENU.rects=R}
 const menuFrame=()=>{const p=-45*RAD,c=[Math.cos(MENU.yaw)*Math.cos(p),Math.sin(MENU.yaw)*Math.cos(p),Math.sin(p)],r=[-Math.sin(MENU.yaw),Math.cos(MENU.yaw),0],n=c,u=[-Math.cos(MENU.yaw)*Math.sin(p),-Math.sin(MENU.yaw)*Math.sin(p),Math.cos(p)];return{c,r,u,n,W:.6,H:.6*MENU.h/MENU.w}};
-const spotAt=id=>{const g=by[id].p,d=[(g[0]-cur.p[0])/100,(g[1]-cur.p[1])/100,-1.42];return d};
+const spotAt=id=>{const g=by[id].p,d=[(g[0]-cur.p[0])/100,(g[1]-cur.p[1])/100,(8-cur.p[2])/100];return d};
 function aim(d){const m=menuFrame(),q=dot(d,m.n);if(q>0){const h=d.map(x=>x/q),x=dot(h,m.r)/m.W,y=dot(add(h,m.c,-1),m.u)/m.H;if(Math.abs(x)<1.03&&Math.abs(y)<1.08){const px=(x*.5+.5)*MENU.w,py=(.5-y*.5)*MENU.h;const r=MENU.rects.find(r=>px>=r[1]&&px<=r[1]+r[3]&&py>=r[2]&&py<=r[2]+r[4]);return r?r[0]:'menu'}}
  let best=null,ba=.985;for(const id of cur.links.map(pick)){const s=spotAt(id);for(const k of[s,add(s,[0,0,.42])]){const a=dot(d,unit(k));if(a>ba){ba=a;best='go:'+id}}}return best}
 function act(t){if(!t||busy)return;const[k,v]=t.split(':');if(k==='go')go(v,true);else if(k==='room')go(ROOMS.find(r=>r[0]===v)[2],false);else if(k==='opt')setOpt(v);else if(k==='exit')xr.end()}
