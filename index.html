@@ -41,9 +41,12 @@ nav button[aria-current=true]{background:var(--ink);color:var(--deep)}
 #opts span{font-size:15px;margin-inline-end:6px}#opts button{min-height:44px;padding:0 15px;border:0;border-radius:22px;background:none;color:var(--ink);font:600 16px Assistant,Arial,sans-serif;cursor:pointer}#opts button[aria-pressed=true]{background:var(--clay);color:var(--deep)}
 body[data-o=a] .ob,body[data-o=b] .oa{display:none}
 #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#2b1a12e6;padding:12px 20px;border-radius:24px;text-align:center;transition:opacity .4s;pointer-events:none;max-width:86vw}
+#more{position:fixed;top:calc(max(16px,env(safe-area-inset-top)) + 84px);right:max(18px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#more>*{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#2b1a12e0;color:var(--ink);font:600 16px Assistant,Arial,sans-serif;text-decoration:none;cursor:pointer}#more>[hidden]{display:none}#more #vr{background:var(--clay);color:var(--deep)}#more>:focus-visible{outline:3px solid var(--ink)}
 #hint{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);background:#2b1a12d9;padding:8px 16px;border-radius:20px;white-space:nowrap;transition:opacity .6s;pointer-events:none;font-size:15px}
 </style>
 <svg id="map" viewBox="14 14 778 1384" role="img" aria-label="מפת הדירה והמיקום שלך"></svg>
+<div id="more"><button id="vr" hidden>כניסה ל-VR</button><a id="walk" href="walk/">הליכה חופשית</a></div>
 <div id="hint">גוררים כדי להסתכל, נוגעים בעיגול כדי ללכת</div>
 <div id="opts" role="group" aria-label="מיקום המיטה" hidden><span>המיטה</span><button data-o="a">אופציה א</button><button data-o="b">אופציה ב</button></div>
 <nav id="rooms" aria-label="נקודות בסיור"></nav>
@@ -70,7 +73,7 @@ const ROOMS=[['entry','כניסה','entry'],['living','סלון','living'],['kit
 const TWIN={hall:'hallB',bed:'bedB',hallB:'hall',bedB:'bed',sideB:'bed'};let opt='a';
 const by=Object.fromEntries(POINTS.map(p=>[p.id,p])),$=i=>document.getElementById(i),cv=$('view'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
-const RAD=Math.PI/180,big=Math.min(screen.width,screen.height)>=700&&matchMedia('(pointer:fine)').matches,FULL=big&&!window.PIC?'l':'m',SIZE=big&&!window.PIC?2048:1280;
+const RAD=Math.PI/180,big=Math.min(screen.width,screen.height)>=700&&matchMedia('(pointer:fine)').matches;let FULL=big&&!window.PIC?'l':'m',SIZE=big&&!window.PIC?2048:1280;
 let cur=by.entry,yaw=cur.yaw*RAD,pitch=-6*RAD,fov=1,mix=0,busy=false,dirty=true,vx=0,vy=0;
 const say=t=>{$('msg').textContent=t;$('msg').style.opacity=t?1:0};
 const VS=`#version 300 es
@@ -85,7 +88,7 @@ void main(){vec3 d=normalize(F+R*p.x*T.x+U*p.y*T.y);vec3 q=uvf(d);vec3 c=texture
 let U_={},slots=[];
 function setup(){
  const pr=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(pr,h)}
- gl.linkProgram(pr);gl.useProgram(pr);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+ gl.linkProgram(pr);gl.useProgram(pr);U_={pr};const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
  for(const n of'F R U T M A B'.split(' '))U_[n]=gl.getUniformLocation(pr,n);
  slots=[0,1].map(()=>({tex:null,id:null,size:0}));
 }
@@ -111,7 +114,7 @@ function draw(){
  for(const e of $('spots').children){const g=by[e.dataset.to].p,v=[g[0]-cur.p[0],g[1]-cur.p[1],8-cur.p[2]],q=dot(v,b.F),x=dot(v,b.R)/q/t[0],y=dot(v,b.U)/q/t[1],on=q>0&&Math.abs(x)<1.1&&Math.abs(y)<1.1&&!busy;
   e.style.visibility=on?'visible':'hidden';if(on)e.style.transform=`translate(${(x+1)/2*cv.clientWidth}px,${(1-y)/2*cv.clientHeight}px)`}
  $('me').setAttribute('transform',`translate(${cur.p[0]} ${cur.p[1]}) rotate(${yaw/RAD})`)}
-function loop(){if(Math.abs(vx)+Math.abs(vy)>1e-5&&!drag.size){yaw+=vx;pitch=clamp(pitch+vy);vx*=.92;vy*=.92;dirty=true}if(dirty&&slots[0].tex){dirty=false;draw()}requestAnimationFrame(loop)}
+function loop(){if(Math.abs(vx)+Math.abs(vy)>1e-5&&!drag.size){yaw+=vx;pitch=clamp(pitch+vy);vx*=.92;vy*=.92;dirty=true}if(dirty&&slots[0].tex){dirty=false;draw()}if(!xr)requestAnimationFrame(loop)}
 const clamp=p=>Math.max(-80*RAD,Math.min(80*RAD,p));
 // ---- moving between points
 const pick=id=>opt==='b'&&TWIN[id]&&!by[id].opt?TWIN[id]:id;
@@ -121,14 +124,14 @@ function ui(){$('where').textContent=cur.name;if(cur.room==='bed')opt=cur.opt||'
  for(const c of document.querySelectorAll('#map .pt'))c.style.display=by[c.dataset.to].room==='bed'&&(by[c.dataset.to].opt||'a')!==opt?'none':'';
  $('spots').replaceChildren(...cur.links.map(pick).map(id=>{const b=document.createElement('button');b.dataset.to=id;b.append(document.createElement('i'));const s=document.createElement('span');s.textContent=by[id].name;b.append(s);b.setAttribute('aria-label','ללכת אל '+by[id].name);b.onclick=()=>go(id,true);return b}));
  for(const c of document.querySelectorAll('#map .pt'))c.setAttribute('fill',c.dataset.to===cur.id?'#e2a47c':'#fffaf2');dirty=true}
-const tween=(ms,f)=>new Promise(r=>{const t0=performance.now();(function s(n){const t=Math.min(1,Math.max(0,(n-t0)/ms));f(t<.5?2*t*t:1-(2-2*t)**2/2);dirty=true;t<1?requestAnimationFrame(s):r()})(t0)});
+const tween=(ms,f)=>new Promise(r=>{const t0=performance.now();(function s(n){const t=Math.min(1,Math.max(0,(n-t0)/ms));f(t<.5?2*t*t:1-(2-2*t)**2/2);dirty=true;t<1?raf(s):r()})(t0)});
 async function go(id,walk,keep){id=pick(id);
  if(busy||id===cur.id)return;busy=true;vx=vy=0;dirty=true;$('hint').style.opacity=0;const to=by[id];
  try{const slow=setTimeout(()=>say('טוען'),350);const im=await getSmall(id);clearTimeout(slow);say('');fill(slots[1],id,im,512);
   const y0=yaw,p0=pitch,aim=keep?yaw:walk?Math.atan2(to.p[1]-cur.p[1],to.p[0]-cur.p[0]):to.yaw*RAD;let dy=(aim-y0)%(2*Math.PI);if(dy>Math.PI)dy-=2*Math.PI;if(dy<-Math.PI)dy+=2*Math.PI;
-  if(calm){yaw=y0+(walk?0:dy);mix=1}else if(walk){await tween(420,t=>{yaw=y0+dy*t;pitch=p0+(-6*RAD-p0)*t});await tween(620,t=>{fov=1-.38*t;mix=Math.max(0,(t-.35)/.65)})}else await tween(600,t=>{yaw=y0+dy*t;pitch=p0+(-6*RAD-p0)*t;mix=t});
+  if(xr)await tween(450,t=>{mix=t});else if(calm){yaw=y0+(walk?0:dy);mix=1}else if(walk){await tween(420,t=>{yaw=y0+dy*t;pitch=p0+(-6*RAD-p0)*t});await tween(620,t=>{fov=1-.38*t;mix=Math.max(0,(t-.35)/.65)})}else await tween(600,t=>{yaw=y0+dy*t;pitch=p0+(-6*RAD-p0)*t;mix=t});
   slots=[slots[1],slots[0]];mix=0;gl.deleteTexture(slots[1].tex);slots[1]={tex:null,id:null,size:0};cur=to;history.replaceState(null,'','#'+id);ui();
-  if(!calm&&walk){await tween(260,t=>{fov=.86+.14*t})}fov=1}
+  if(!calm&&walk&&!xr){await tween(260,t=>{fov=.86+.14*t})}fov=1}
  catch(e){say('הנקודה לא נטענה. נסו שוב');setTimeout(()=>say(''),2500);mix=0;fov=1}
  busy=false;dirty=true;sharpen(cur.id);cur.links.map(pick).forEach(l=>getSmall(l).catch(()=>{}))}
 // ---- input
@@ -153,7 +156,59 @@ async function start(){
  catch(e){say('התמונות לא נטענו. רעננו את הדף')}}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault()});cv.addEventListener('webglcontextrestored',()=>{setup();getSmall(cur.id).then(i=>{fill(slots[0],cur.id,i,512);sharpen(cur.id)})});
 addEventListener('hashchange',()=>{const h=by[location.hash.slice(1)];if(h)go(h.id,false)});
-window.tour={go,state:()=>({id:cur.id,yaw:yaw/RAD,busy,size:slots[0].size})};
+
+// ---- virtual reality: the same pictures, all around the viewer
+let xr=null,xrSpace=null,xrYaw=0,vrg=null,lastHead=0;
+const raf=f=>{let d=0;const g=()=>{if(!d){d=1;f(performance.now())}};if(xr){xr.requestAnimationFrame(g);setTimeout(g,120)}else requestAnimationFrame(f)};
+const qrot=(q,v)=>{const{x,y,z,w}=q,[a,b,c]=v,tx=2*(y*c-z*b),ty=2*(z*a-x*c),tz=2*(x*b-y*a);return[a+w*tx+y*tz-z*ty,b+w*ty+z*tx-x*tz,c+w*tz+x*ty-y*tx]};
+const toPlan=v=>{const c=Math.cos(xrYaw),s=Math.sin(xrYaw);return[-v[2]*c-v[0]*s,-v[2]*s+v[0]*c,v[1]]};
+const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],unit=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
+const MENU={w:1400,h:330,yaw:0,rects:[]};
+function vrSetup(){
+ const pr=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,`#version 300 es
+in vec2 a;out vec2 t;uniform vec3 C,X,Y,F,R,U;uniform mat4 P;void main(){vec3 v=C+X*a.x+Y*a.y;t=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=P*vec4(dot(R,v),dot(U,v),-dot(F,v),1);}`],[gl.FRAGMENT_SHADER,`#version 300 es
+precision mediump float;in vec2 t;out vec4 o;uniform sampler2D S;uniform float K;void main(){o=texture(S,t)*K;}`]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(pr,h)}
+ gl.linkProgram(pr);const u={};for(const n of'C X Y F R U P S K'.split(' '))u[n]=gl.getUniformLocation(pr,n);
+ const vao=gl.createVertexArray();gl.bindVertexArray(vao);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const l=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null);
+ vrg={pr,u,vao,labels:{},key:''};vrg.ring=canvasTex(256,256,c=>{c.strokeStyle='#fffaf2';c.lineWidth=20;c.shadowColor='#2b1a12';c.shadowBlur=14;c.beginPath();c.arc(128,128,96,0,7);c.stroke();c.fillStyle='#fffaf2';c.beginPath();c.arc(128,128,44,0,7);c.fill()});
+ vrg.dot=canvasTex(64,64,c=>{c.fillStyle='#e2a47c';c.strokeStyle='#2b1a12';c.lineWidth=6;c.beginPath();c.arc(32,32,24,0,7);c.fill();c.stroke()})}
+function canvasTex(w,h,f,old){const k=old?.k||document.createElement('canvas');k.width=w;k.height=h;const c=k.getContext('2d');c.direction='rtl';c.textAlign='center';c.textBaseline='middle';f(c);const t=old?.t||gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,k);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return{t,k,w,h}}
+const pill=(c,x,y,w,h,fill)=>{c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,h/2);c.fill()};
+function label(id){return vrg.labels[id]??=canvasTex(512,96,c=>{c.font='600 46px Assistant,Arial';const w=Math.min(500,c.measureText(by[id].name).width+56);pill(c,256-w/2,6,w,84,'#2b1a12e8');c.fillStyle='#fffaf2';c.fillText(by[id].name,256,50)})}
+function menu(hover){const key=cur.id+opt+hover;if(key===vrg.key)return;vrg.key=key;const R=[],bed=cur.room==='bed';
+ vrg.menu=canvasTex(MENU.w,MENU.h,c=>{c.fillStyle='#2b1a12ea';c.beginPath();c.roundRect(0,0,MENU.w,MENU.h,44);c.fill();c.font='600 38px Assistant,Arial';
+  const row=(items,y)=>{const ws=items.map(i=>c.measureText(i[1]).width+58),tot=ws.reduce((a,b)=>a+b,0)+14*(items.length-1);let x=MENU.w/2+tot/2;items.forEach((it,n)=>{const w=ws[n];x-=w;const on=it[2];pill(c,x,y,w,92,on?'#fffaf2':hover===it[0]?'#e2a47c':'#553a2c');c.fillStyle=on||hover===it[0]?'#2b1a12':'#fffaf2';c.fillText(it[1],x+w/2,y+49);R.push([it[0],x,y,w,92]);x-=14})};
+  row(ROOMS.map(([r,n])=>['room:'+r,n,cur.room===r]),44);
+  row([...(bed?[['opt:a','המיטה: אופציה א',opt==='a'],['opt:b','המיטה: אופציה ב',opt==='b']]:[]),['exit','יציאה מ-VR',false]],190)},vrg.menu);MENU.rects=R}
+const menuFrame=()=>{const p=-45*RAD,c=[Math.cos(MENU.yaw)*Math.cos(p),Math.sin(MENU.yaw)*Math.cos(p),Math.sin(p)],r=[-Math.sin(MENU.yaw),Math.cos(MENU.yaw),0],n=c,u=[-Math.cos(MENU.yaw)*Math.sin(p),-Math.sin(MENU.yaw)*Math.sin(p),Math.cos(p)];return{c,r,u,n,W:.6,H:.6*MENU.h/MENU.w}};
+const spotAt=id=>{const g=by[id].p,d=[(g[0]-cur.p[0])/100,(g[1]-cur.p[1])/100,-1.42];return d};
+function aim(d){const m=menuFrame(),q=dot(d,m.n);if(q>0){const h=d.map(x=>x/q),x=dot(h,m.r)/m.W,y=dot(add(h,m.c,-1),m.u)/m.H;if(Math.abs(x)<1.03&&Math.abs(y)<1.08){const px=(x*.5+.5)*MENU.w,py=(.5-y*.5)*MENU.h;const r=MENU.rects.find(r=>px>=r[1]&&px<=r[1]+r[3]&&py>=r[2]&&py<=r[2]+r[4]);return r?r[0]:'menu'}}
+ let best=null,ba=.985;for(const id of cur.links.map(pick)){const s=spotAt(id);for(const k of[s,add(s,[0,0,.42])]){const a=dot(d,unit(k));if(a>ba){ba=a;best='go:'+id}}}return best}
+function act(t){if(!t||busy)return;const[k,v]=t.split(':');if(k==='go')go(v,true);else if(k==='room')go(ROOMS.find(r=>r[0]===v)[2],false);else if(k==='opt')setOpt(v);else if(k==='exit')xr.end()}
+function xrFrame(t,fr){if(!xr)return;xr.requestAnimationFrame(xrFrame);const pose=fr.getViewerPose(xrSpace);if(!pose)return;const ly=xr.renderState.baseLayer;
+ // stick to the side turns the view by 30 degrees
+ for(const s of xr.inputSources){const a=s.gamepad?.axes,x=a?(a[2]||a[0]||0):0;if(Math.abs(x)>.7&&!s.turned){s.turned=1;xrYaw+=Math.sign(x)*30*RAD;MENU.yaw+=Math.sign(x)*30*RAD}else if(Math.abs(x)<.3)s.turned=0}
+ const head=toPlan(qrot(pose.transform.orientation,[0,0,-1])),hy=Math.atan2(head[1],head[0]);lastHead=hy;let dy=(hy-MENU.yaw)%(2*Math.PI);if(dy>Math.PI)dy-=2*Math.PI;if(dy<-Math.PI)dy+=2*Math.PI;if(Math.abs(dy)>50*RAD)MENU.far=1;if(MENU.far){MENU.yaw+=dy*.12;if(Math.abs(dy)<4*RAD)MENU.far=0}
+ const rays=[];for(const s of xr.inputSources){const p=fr.getPose(s.targetRaySpace,xrSpace);if(p){const d=unit(toPlan(qrot(p.transform.orientation,[0,0,-1])));s.aim=aim(d);rays.push([d,s.aim])}}
+ const hot=rays.map(r=>r[1]).find(Boolean)||'';menu(hot);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,ly.framebuffer);gl.disable(gl.DEPTH_TEST);
+ for(const v of pose.views){const vp=ly.getViewport(v);gl.viewport(vp.x,vp.y,vp.width,vp.height);const q=v.transform.orientation,P=v.projectionMatrix,F=toPlan(qrot(q,[0,0,-1])),R=toPlan(qrot(q,[1,0,0])),U=toPlan(qrot(q,[0,1,0]));
+  gl.useProgram(U_.pr);gl.bindVertexArray(null);gl.disable(gl.BLEND);gl.uniform3fv(U_.F,add(add(F,R,P[8]/P[0]),U,P[9]/P[5]));gl.uniform3fv(U_.R,R);gl.uniform3fv(U_.U,U);gl.uniform2f(U_.T,1/P[0],1/P[5]);gl.uniform1f(U_.M,slots[1].tex?mix:0);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D_ARRAY,slots[1].tex||slots[0].tex);gl.uniform1i(U_.B,1);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,slots[0].tex);gl.uniform1i(U_.A,0);gl.drawArrays(gl.TRIANGLES,0,3);
+  const g=vrg.u;gl.useProgram(vrg.pr);gl.bindVertexArray(vrg.vao);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform3fv(g.F,F);gl.uniform3fv(g.R,R);gl.uniform3fv(g.U,U);gl.uniformMatrix4fv(g.P,false,P);gl.uniform1i(g.S,0);
+  const quad=(tx,c,x,y,k=1)=>{gl.bindTexture(gl.TEXTURE_2D,tx.t);gl.uniform3fv(g.C,c);gl.uniform3fv(g.X,x);gl.uniform3fv(g.Y,y);gl.uniform1f(g.K,k);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
+  if(!busy)for(const id of cur.links.map(pick)){const s=spotAt(id),h=Math.hypot(s[0],s[1])||1,f=[s[0]/h,s[1]/h,0],r=[-f[1],f[0],0],on=hot==='go:'+id,z=(on?.3:.24)*Math.max(.8,Math.min(1.6,h/2.2)),far=Math.hypot(...s),lw=far*.16;quad(vrg.ring,s,r.map(x=>x*z),f.map(x=>x*z),on?1:.85);quad(label(id),add(s,[0,0,.12+far*.075]),r.map(x=>x*lw),[0,0,lw*96/512],on?1:.9)}
+  const m=menuFrame();quad(vrg.menu,m.c,m.r.map(x=>x*m.W),m.u.map(x=>x*m.H));
+  for(const[d]of rays){const r=unit([-d[1],d[0],0]),u=[-r[1]*d[2],r[0]*d[2],r[1]*d[0]-r[0]*d[1]].map(x=>-x);quad(vrg.dot,d,r.map(x=>x*.013),u.map(x=>x*.013))}}
+ gl.bindVertexArray(null);gl.useProgram(U_.pr)}
+async function enterVR(){
+ if(xr)return;try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['hand-tracking']});await gl.makeXRCompatible();if(!vrg||!gl.isProgram(vrg.pr))vrSetup();
+  s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl,{alpha:false,depth:false,framebufferScaleFactor:1.15})});xrSpace=await s.requestReferenceSpace('local');xrYaw=yaw;MENU.yaw=yaw;vrg.key='';
+  FULL='l';SIZE=2048;xr=s;s.addEventListener('select',e=>act(e.inputSource.aim));s.addEventListener('end',()=>{xr=null;yaw=lastHead;pitch=-6*RAD;fov=1;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.BLEND);dirty=true;requestAnimationFrame(loop)});
+  s.requestAnimationFrame(xrFrame);sharpen(cur.id)}
+ catch(e){say('לא הצלחנו להיכנס ל-VR. בדקו שהמשקפיים פעילים ונסו שוב');setTimeout(()=>say(''),3500)}}
+navigator.xr?.isSessionSupported?.('immersive-vr').then(ok=>{$('vr').hidden=!ok}).catch(()=>{});$('vr').onclick=enterVR;
+window.tour={vr:enterVR,xr:()=>({on:!!xr,yaw:xrYaw/RAD,menu:MENU.rects.map(r=>r[0])}),go,state:()=>({id:cur.id,yaw:yaw/RAD,busy,size:slots[0].size})};
 start();
 }
 </script></body></html>
