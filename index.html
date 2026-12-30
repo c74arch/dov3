@@ -93,7 +93,7 @@ function setup(){
  slots=[0,1].map(()=>({tex:null,id:null,size:0}));
 }
 // Each picture is a strip of six square views: 0-3 around (yaw 0, 90, 180, 270), then up, then down.
-const load=async(id,set)=>{const r=await fetch(window.PIC?window.PIC[id+'_'+(set==='l'?'m':set)]:`${id}_${set}.jpg?v=2`);if(!r.ok)throw Error(id);const u=URL.createObjectURL(await r.blob()),i=new Image();try{i.src=u;await i.decode();return i}finally{setTimeout(()=>URL.revokeObjectURL(u),5000)}};
+const load=async(id,set)=>{const r=await fetch(window.PIC?window.PIC[id+'_'+(set==='l'?'m':set)]:`${id}_${set}.jpg?v=3`);if(!r.ok)throw Error(id);const u=URL.createObjectURL(await r.blob()),i=new Image();try{i.src=u;await i.decode();return i}finally{setTimeout(()=>URL.revokeObjectURL(u),5000)}};
 const small={};const getSmall=id=>small[id]??=load(id,'s').catch(e=>{delete small[id];throw e});
 const face=document.createElement('canvas'),fc=face.getContext('2d');
 function fill(s,id,strip,size){
